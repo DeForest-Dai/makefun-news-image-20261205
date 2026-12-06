@@ -28,26 +28,26 @@ SERIF = "DejaVuSerif-Bold.ttf"
 
 
 def face(name, size):
-    return ImageFont.truetype(FONT_DIR + name, size)
+    return ImageFont.truetype(f"{FONT_DIR}{name}", size)
 
 
-def lines_for(draw, text, fnt, width):
-    out, cur = [], ""
-    for word in text.split():
-        trial = word if not cur else cur + " " + word
-        if draw.textlength(trial, font=fnt) <= width or not cur:
-            cur = trial
+def wrap_rows(draw, text, fnt, width):
+    rows, pending = [], ""
+    for token in text.split():
+        candidate = token if not pending else f"{pending} {token}"
+        if draw.textlength(candidate, font=fnt) <= width or not pending:
+            pending = candidate
         else:
-            out.append(cur)
-            cur = word
-    if cur:
-        out.append(cur)
-    return out
+            rows.append(pending)
+            pending = token
+    if pending:
+        rows.append(pending)
+    return rows
 
 
 def paint_text(draw, x, y, text, fnt, width, colour, step, cap=None):
-    rows = lines_for(draw, text, fnt, width)
-    if cap:
+    rows = wrap_rows(draw, text, fnt, width)
+    if cap is not None:
         rows = rows[:cap]
     for row in rows:
         draw.text((x, y), row, font=fnt, fill=colour)
@@ -270,10 +270,10 @@ def render():
     d.rectangle([EDGE, y, EDGE + INNER, y + banner_h], fill=BANNER)
     d.text((EDGE + 14, y + 7), "THE WORLD IN ONE DAY", font=f_title, fill=WHITE)
     d.text((EDGE + 14, y + 52),
-           "Saturday 5 December 2026 - 40 stories, each reported 5 Dec - outlet on every story",
+           "Saturday 5 December 2026 — 40 stories reported that day, outlet named on each one",
            font=f_sub, fill=(202, 216, 238))
     d.text((EDGE + 14, y + 67),
-           "Leads 1-3 - Grid 4-15 - Briefs 16-40 - Headlines legible at 300px",
+           "Leads 1–3 · Grid 4–15 · Briefs 16–40 · Headlines stay readable at 300px",
            font=f_sub2, fill=(168, 188, 216))
     d.rectangle([EDGE, y + banner_h, EDGE + INNER, y + banner_h + 3], fill=GOLDLINE)
     y += banner_h + 8
@@ -357,8 +357,8 @@ def render():
            "Read: confirmed = outlets agree - claimed = official claim only - All 40 stories dated 5 Dec 2026.",
            font=f_foot, fill=TEXT)
 
-    img.save("entry.png", "PNG")
-    print("wrote entry.png", img.size)
+    img.save("entry.png", format="PNG", optimize=True)
+    print(f"rendered entry.png at {img.size[0]}x{img.size[1]}")
 
 
 if __name__ == "__main__":

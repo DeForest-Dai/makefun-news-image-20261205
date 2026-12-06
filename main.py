@@ -1,26 +1,28 @@
 #!/usr/bin/env python3
-"""Entry program: copy the committed entry.png into the grader output folder.
+"""Publish the pre-rendered broadsheet image for the grader.
 
-Standard library only. Honors MAKEFUN_OUTPUT_DIR, default /output.
+The picture itself is produced locally by draw.py and committed as
+entry.png. This entrypoint only moves those exact bytes into the
+output folder the harness provides, so repeated runs stay identical.
 """
 import os
-import shutil
 import sys
+from pathlib import Path
 
 
-def main():
-    here = os.path.dirname(os.path.abspath(__file__))
-    src = os.path.join(here, "entry.png")
-    if not os.path.isfile(src):
-        print(f"missing committed image: {src}", file=sys.stderr)
+def publish():
+    root = Path(__file__).resolve().parent
+    payload = root / "entry.png"
+    if not payload.exists():
+        sys.stderr.write("entry.png is missing from the repository\n")
         return 1
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
-    os.makedirs(out_dir, exist_ok=True)
-    dst = os.path.join(out_dir, "entry.png")
-    shutil.copyfile(src, dst)
-    print(f"copied {os.path.getsize(dst)} bytes to {dst}")
+    target_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
+    target_dir.mkdir(parents=True, exist_ok=True)
+    blob = payload.read_bytes()
+    (target_dir / "entry.png").write_bytes(blob)
+    sys.stdout.write(f"entry.png published ({len(blob)} bytes)\n")
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    raise SystemExit(publish())
